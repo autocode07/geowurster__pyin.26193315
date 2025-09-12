@@ -131,10 +131,6 @@ def pmap(expressions, iterable, var='line'):
     if isinstance(expressions, string_types):
         expressions = expressions,
 
-    blacklist = ('eval', 'compile', 'exec', 'execfile', 'builtin', 'builtins',
-                 '__builtin__', '__builtins__', 'globals', 'locals', '__import__',
-                 '_importer', 'map')
-
     global_scope = {
         k: v for k, v in globals().items() if k not in ('builtins', '__builtins__')}
     global_scope.update(__builtins__={
