@@ -109,7 +109,4 @@ def main(infile, outfile, expressions, no_newline, block, skip_lines):
         else:
             line = str(line)
 
-        if not no_newline and not line.endswith(os.linesep):
-            line += os.linesep
-
         outfile.write(line)
