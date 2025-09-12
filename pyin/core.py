@@ -167,12 +167,10 @@ def pmap(expressions, iterable, var='line'):
             # Have to explicitly let string_types through for ''
             # which would otherwise be ignored.
             elif isinstance(result, string_types) or result:
-                continue
-
-            # Got something else?  Halt processing for this obj.
-            else:
                 obj = None
                 break
+            else:
+                continue
 
         # Have to explicitly let string_types through for ''
         # which would otherwise be ignored.
