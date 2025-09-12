@@ -5,24 +5,45 @@ Core components for pyin
 
 import re
 import sys
+import traceback
 from types import GeneratorType
 
-
-__all__ = ['pyin']
-
-
-if sys.version_info[0] == 2:  # pragma no cover
-    string_types = basestring,
-else:  # pragma no cover
-    string_types = str,
+from pyin import _compat
 
 
-def _importer(string, scope, prefix=''):
-    matches = set(re.findall(r"(%s[a-zA-Z_][a-zA-Z0-9_]*)\.?" % prefix, string))
-    for name in matches:
+__all__ = ['pmap']
+
+
+def _importer(string, scope):
+    """
+    Automatically import modules found in a string.
+
+    Parameters
+    ----------
+    string : str
+        A string that may contain module names.
+    scope : dict
+        A dictionary to store imported modules.
+    """
+
+    # Find all module names in the string
+    modules = set(re.findall(r'([a-zA-Z_][a-zA-Z0-9_]*(?:\.[a-zA-Z_][a-zA-Z0-9_]*)*)', string))
+
+    for module in modules:
+        # Skip built-in names and already imported modules
+        if module in scope or module in __builtins__:
+            continue
+
+        # Try to import the module
+        parts = module.split('.')
+        base_module = parts[0]
+        other = parts[1:] if len(parts) > 1 else []
+
         try:
-            scope[name] = __import__(name)
-            _importer(string, scope, prefix='{}.'.format(name))
+            scope[module] = __import__(
+                module,
+                fromlist=list(map(str, other)),  # Python 2 can't handle unicode
+                level=0)
         except ImportError:
             pass
 
@@ -128,8 +149,10 @@ def pmap(expressions, iterable, var='line'):
         during processing.
     """
 
-    if isinstance(expressions, string_types):
+    if isinstance(expressions, _compat.string_types):
         expressions = expressions,
+    else:
+        expressions = tuple(expressions)
 
     blacklist = ('eval', 'compile', 'exec', 'execfile', 'builtin', 'builtins',
                  '__builtin__', '__builtins__', 'globals', 'locals', '__import__',
@@ -166,7 +189,7 @@ def pmap(expressions, iterable, var='line'):
             # Result is True/False.  Only continue if True.
             # Have to explicitly let string_types through for ''
             # which would otherwise be ignored.
-            elif isinstance(result, string_types) or result:
+            elif isinstance(result, _compat.string_types) or result:
                 continue
 
             # Got something else?  Halt processing for this obj.
@@ -176,5 +199,5 @@ def pmap(expressions, iterable, var='line'):
 
         # Have to explicitly let string_types through for ''
         # which would otherwise be ignored.
-        if isinstance(obj, string_types) or obj:
+        if isinstance(obj, _compat.string_types) or obj:
             yield obj

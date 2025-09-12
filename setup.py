@@ -42,6 +42,12 @@ setup(
         'Development Status :: 4 - Beta',
         'Intended Audience :: Developers',
         'License :: OSI Approved :: BSD License',
+        'Programming Language :: Python :: 2.7',
+        'Programming Language :: Python :: 3',
+        'Programming Language :: Python :: 3.5',
+        'Programming Language :: Python :: 3.6',
+        'Programming Language :: Python :: 3.7',
+        'Programming Language :: Python :: 3.8'
         'Topic :: Text Processing :: Filters',
         'Topic :: Text Processing :: General',
         'Topic :: Utilities'
@@ -62,9 +68,10 @@ setup(
     install_requires=[
         'click>=3',
     ],
-    license="MIT",
+    license="New BSD",
     long_description=readme_content,
     packages=find_packages(exclude=['tests']),
+    python_requires=">=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*, !=3.4.*",
     url=source,
     version=version,
     zip_safe=True
