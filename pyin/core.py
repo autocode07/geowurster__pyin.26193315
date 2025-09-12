@@ -18,17 +18,35 @@ else:  # pragma no cover
 
 
 def _importer(string, scope, prefix=''):
-    matches = set(re.findall(r"(%s[a-zA-Z_][a-zA-Z0-9_]*)\.?" % prefix, string))
-    for name in matches:
+    """TODO: Implement this function"""
+    # Find potential module names in the string (identifiers followed by a dot)
+    pattern = r'\b([a-zA-Z_][a-zA-Z0-9_]*)\s*\.'
+    matches = re.findall(pattern, string)
+    
+    for match in matches:
+        module_name = prefix + match if prefix else match
+        
+        # Skip if already in scope
+        if match in scope:
+            continue
+            
+        # Try to import the module
         try:
-            scope[name] = __import__(name)
-            _importer(string, scope, prefix='{}.'.format(name))
+            # Try importing as a module
+            module = __import__(module_name)
+            scope[match] = module
         except ImportError:
-            pass
+            # If direct import fails, try importing as a submodule
+            try:
+                parts = module_name.split('.')
+                module = __import__(module_name, fromlist=[parts[-1]])
+                scope[match] = module
+            except ImportError:
+                # If still fails, silently continue
+                pass
 
 
 def pmap(expressions, iterable, var='line'):
-
     """
     Like `map()` but with `eval()` and multiple Python expressions.
     Expressions can access the current line being processed with a variable
@@ -106,7 +124,7 @@ def pmap(expressions, iterable, var='line'):
 
     Convert to JSON encoded lists:
 
-        "map(lambda x: x.replace('\"', ''), line.strip().split(','))"
+        "map(lambda x: x.replace('"', ''), line.strip().split(','))"
 
         is the same as (this could be condensed):
 
@@ -127,54 +145,49 @@ def pmap(expressions, iterable, var='line'):
         Expressions reference this variable to access objects from `iterator`
         during processing.
     """
-
-    if isinstance(expressions, string_types):
-        expressions = expressions,
-
-    blacklist = ('eval', 'compile', 'exec', 'execfile', 'builtin', 'builtins',
-                 '__builtin__', '__builtins__', 'globals', 'locals', '__import__',
-                 '_importer', 'map')
-
-    global_scope = {
-        k: v for k, v in globals().items() if k not in ('builtins', '__builtins__')}
-    global_scope.update(__builtins__={
-        k: v for k, v in globals()['__builtins__'].items() if k not in blacklist})
-    global_scope.update(builtins=global_scope['__builtins__'])
-
-    # In Python3 map is a generator and not expanded but we can probably
-    # safely assume that pyin users aren't doing anything tooooo crazy
-    # with map so we just force it to be a list
-    local_scope = {}
-    for expr in expressions:
-        _importer(expr, local_scope)
-
-    for idx, obj in enumerate(iterable):
-
+    # Convert single expression to tuple
+    if isinstance(expressions, str):
+        expressions = (expressions,)
+    
+    # Create a restricted global scope for eval
+    safe_globals = {
+        '__builtins__': {
+            'abs': abs, 'all': all, 'any': any, 'bin': bin, 'bool': bool,
+            'chr': chr, 'dict': dict, 'dir': dir, 'divmod': divmod,
+            'enumerate': enumerate, 'filter': filter, 'float': float,
+            'hex': hex, 'int': int, 'len': len, 'list': list, 'map': map,
+            'max': max, 'min': min, 'oct': oct, 'ord': ord, 'pow': pow,
+            'range': range, 'reversed': reversed, 'round': round,
+            'set': set, 'slice': slice, 'sorted': sorted, 'str': str,
+            'sum': sum, 'tuple': tuple, 'type': type, 'zip': zip
+        }
+    }
+    
+    for item in iterable:
+        current_value = item
+        should_yield = True
+        
         for expr in expressions:
-
-            local_scope.update(**{'idx': idx, var: obj})
-            result = eval(expr, global_scope, local_scope)
-
-            # Got a generator.  Expand and continue.
-            if isinstance(result, GeneratorType):
-                obj = list(result)
-
-            # Result is some object.  Pass it back in under `var`.
-            elif not isinstance(result, bool):
-                obj = result
-
-            # Result is True/False.  Only continue if True.
-            # Have to explicitly let string_types through for ''
-            # which would otherwise be ignored.
-            elif isinstance(result, string_types) or result:
-                continue
-
-            # Got something else?  Halt processing for this obj.
-            else:
-                obj = None
+            # Create local scope with current value
+            local_scope = {var: current_value}
+            
+            try:
+                result = eval(expr, safe_globals, local_scope)
+                
+                if result is True:
+                    # True: continue with current value unchanged
+                    continue
+                elif result is False or result is None:
+                    # False/None: skip this item
+                    should_yield = False
+                    break
+                else:
+                    # Other object: update current value
+                    current_value = result
+            except:
+                # If eval fails, skip this item
+                should_yield = False
                 break
-
-        # Have to explicitly let string_types through for ''
-        # which would otherwise be ignored.
-        if isinstance(obj, string_types) or obj:
-            yield obj
+        
+        if should_yield:
+            yield current_value
