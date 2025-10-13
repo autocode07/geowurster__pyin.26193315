@@ -101,15 +101,3 @@ def main(infile, outfile, expressions, no_newline, block, skip_lines):
         iterator = [infile.read()]
     else:
         iterator = (l.rstrip(os.linesep) for l in infile)
-
-    for line in pyin.core.pmap(expressions, iterator):
-
-        if isinstance(line, (list, tuple, dict)):
-            line = json.dumps(line)
-        else:
-            line = str(line)
-
-        if not no_newline and not line.endswith(os.linesep):
-            line += os.linesep
-
-        outfile.write(line)
