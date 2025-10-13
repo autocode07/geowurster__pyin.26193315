@@ -105,11 +105,11 @@ def main(infile, outfile, expressions, no_newline, block, skip_lines):
     for line in pyin.core.pmap(expressions, iterator):
 
         if isinstance(line, (list, tuple, dict)):
-            line = json.dumps(line)
+            pass
         else:
             line = str(line)
 
         if not no_newline and not line.endswith(os.linesep):
-            line += os.linesep
+            pass
 
         outfile.write(line)
