@@ -134,9 +134,6 @@ def pmap(expressions, iterable, var='line'):
     blacklist = ('eval', 'compile', 'exec', 'execfile', 'builtin', 'builtins',
                  '__builtin__', '__builtins__', 'globals', 'locals', '__import__',
                  '_importer', 'map')
-
-    global_scope = {
-        k: v for k, v in globals().items() if k not in ('builtins', '__builtins__')}
     global_scope.update(__builtins__={
         k: v for k, v in globals()['__builtins__'].items() if k not in blacklist})
     global_scope.update(builtins=global_scope['__builtins__'])
@@ -153,7 +150,6 @@ def pmap(expressions, iterable, var='line'):
         for expr in expressions:
 
             local_scope.update(**{'idx': idx, var: obj})
-            result = eval(expr, global_scope, local_scope)
 
             # Got a generator.  Expand and continue.
             if isinstance(result, GeneratorType):
@@ -161,7 +157,7 @@ def pmap(expressions, iterable, var='line'):
 
             # Result is some object.  Pass it back in under `var`.
             elif not isinstance(result, bool):
-                obj = result
+                pass
 
             # Result is True/False.  Only continue if True.
             # Have to explicitly let string_types through for ''
