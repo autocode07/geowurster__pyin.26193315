@@ -18,13 +18,8 @@ else:  # pragma no cover
 
 
 def _importer(string, scope, prefix=''):
-    matches = set(re.findall(r"(%s[a-zA-Z_][a-zA-Z0-9_]*)\.?" % prefix, string))
-    for name in matches:
-        try:
-            scope[name] = __import__(name)
-            _importer(string, scope, prefix='{}.'.format(name))
-        except ImportError:
-            pass
+    """TODO: Implement this function"""
+    pass
 
 
 def pmap(expressions, iterable, var='line'):
