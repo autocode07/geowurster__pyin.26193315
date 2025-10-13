@@ -18,13 +18,34 @@ else:  # pragma no cover
 
 
 def _importer(string, scope, prefix=''):
-    matches = set(re.findall(r"(%s[a-zA-Z_][a-zA-Z0-9_]*)\.?" % prefix, string))
-    for name in matches:
-        try:
-            scope[name] = __import__(name)
-            _importer(string, scope, prefix='{}.'.format(name))
-        except ImportError:
-            pass
+    """TODO: Implement this function"""
+    # Find potential module references in the string
+    # Look for patterns like 'word.word' which could be module.function calls
+    pattern = r'\b([a-zA-Z_][a-zA-Z0-9_]*(?:\.[a-zA-Z_][a-zA-Z0-9_]*)*)\b'
+    matches = re.findall(pattern, string)
+    
+    for match in matches:
+        parts = match.split('.')
+        if len(parts) > 1:  # Only consider dotted names as potential modules
+            module_name = parts[0]
+            full_name = prefix + module_name if prefix else module_name
+            
+            # Skip if already in scope or if it's a common non-module identifier
+            if module_name in scope:
+                continue
+                
+            # Try to import the module
+            try:
+                exec('import {}'.format(full_name), globals(), scope)
+            except ImportError:
+                # If direct import fails, try importing as submodule
+                try:
+                    if '.' in full_name:
+                        parent = '.'.join(full_name.split('.')[:-1])
+                        exec('from {} import {}'.format(parent, module_name), globals(), scope)
+                except ImportError:
+                    # If that fails too, just skip
+                    pass
 
 
 def pmap(expressions, iterable, var='line'):
