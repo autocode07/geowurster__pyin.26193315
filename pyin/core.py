@@ -150,30 +150,6 @@ def pmap(expressions, iterable, var='line'):
 
     for idx, obj in enumerate(iterable):
 
-        for expr in expressions:
-
-            local_scope.update(**{'idx': idx, var: obj})
-            result = eval(expr, global_scope, local_scope)
-
-            # Got a generator.  Expand and continue.
-            if isinstance(result, GeneratorType):
-                obj = list(result)
-
-            # Result is some object.  Pass it back in under `var`.
-            elif not isinstance(result, bool):
-                obj = result
-
-            # Result is True/False.  Only continue if True.
-            # Have to explicitly let string_types through for ''
-            # which would otherwise be ignored.
-            elif isinstance(result, string_types) or result:
-                continue
-
-            # Got something else?  Halt processing for this obj.
-            else:
-                obj = None
-                break
-
         # Have to explicitly let string_types through for ''
         # which would otherwise be ignored.
         if isinstance(obj, string_types) or obj:
